@@ -38,17 +38,31 @@ input[type=checkbox]{accent-color:var(--v);width:19px;height:19px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .card{border-radius:14px;padding:14px;min-height:92px;animation:in .4s backwards}.card strong{display:block;font-size:24px}
 .cal{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;overflow-x:auto;padding-bottom:6px}.cal b{border-radius:3px;background:#ffffff14}
-svg{width:100%;overflow:visible;fill:none}svg path{stroke:#a579ff;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s forwards}@keyframes draw{to{stroke-dashoffset:0}}svg text{fill:#ccc;font-size:11px}svg circle{fill:#a579ff}
+.chart{width:100%;overflow:visible;fill:none}.chart path{stroke:#a579ff;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s forwards}@keyframes draw{to{stroke-dashoffset:0}}.chart text{fill:#ccc;font-size:11px}.chart circle{fill:#a579ff}
 .sw{height:64px}
 #toast{position:fixed;top:72px;left:50%;translate:-50%;background:var(--panel);padding:12px 20px;border-radius:14px;z-index:9;animation:in .3s}#toast:empty{display:none}
 .ambient header,.ambient nav,.ambient main>:not(#clock){opacity:.08;transition:.6s}.ambient header{opacity:.5}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;letter-spacing:-.01em}
+.glass,header,nav,#panel,#toast,#quote,#ctl button,#extra button{background:linear-gradient(135deg,#ffffff38,#ffffff0d),#28143a40!important;-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 #ffffff66,inset 0 0 0 1px #ffffff26,0 12px 34px #2a083033}
+button{border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .3s cubic-bezier(.3,1.6,.5,1),background .25s}
+button.on,#extra button.on,#ctl .pri{background:#fff!important;color:#1d1d1f;text-shadow:none}
+.ic{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{left:50%;right:auto;translate:-50%;width:max-content;max-width:calc(100% - 16px);top:calc(env(safe-area-inset-top,0px) + 14px);padding:5px;border-radius:999px}header button{background:none;padding:8px 14px}
+nav{left:50%;translate:-50%;padding:7px;gap:4px;border-radius:26px}nav button{flex-direction:column;gap:3px;width:64px;padding:8px 0;border-radius:19px;background:none;font-size:11px}nav button:hover{transform:translateY(-5px) scale(1.08)}nav .ic{width:23px;height:23px}
+#panel{left:50%;translate:-50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));border-radius:30px;background:linear-gradient(135deg,#ffffff24,#ffffff08),#1c1230b3!important;max-height:calc(100% - 180px)}
+#quote{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0px) + 14px);max-width:270px;padding:12px 16px;border-radius:20px;text-align:right;font-size:14px;z-index:1;animation:in .8s}
+main{padding:76px 16px 120px;gap:10px}.ring{width:min(30vh,300px)}.card{box-shadow:inset 0 1px 0 #ffffff55}#intent{box-shadow:none}
+.ambient #quote{opacity:.5}
+@media(max-width:1050px){#quote{left:50%;right:auto;translate:-50%;top:calc(env(safe-area-inset-top,0px) + 68px);width:max-content;max-width:calc(100% - 28px);text-align:center;font-size:12px}}
+@media(max-width:430px){header button{padding:7px 9px;font-size:13px}nav button{width:54px}}
 </style></head><body>
 <div id="bg"><i></i><i></i></div>
 <header id="modes"></header>
 <main><input id="intent" placeholder="What do you want to focus on?" aria-label="Focus intention">
 <div id="clock"></div><div id="extra" class="row"></div><div id="ctl" class="row"></div></main>
-<nav id="dock"></nav><section id="panel" hidden></section><div id="toast" role="status"></div>
+<nav id="dock"></nav><section id="panel" hidden></section><aside id="quote"></aside><div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 let S={mode:'focus',kind:'focus',acc:0,last:0,round:0,laps:[],dur:{focus:25,short:5,long:15},style:'Default',font:0,bar:false,auto:false,chime:true,notify:false,goal:2,themes:{home:0,focus:0,ambient:1},custom:'',tasks:[],note:'',intent:'',links:[],days:{},vol:.5};
@@ -86,7 +100,8 @@ function draw(){const home=S.mode!='focus',T=total(),v=home?0:T?Math.max(0,Math.
  if(str!=prev||st!='Flip clock')c.innerHTML=h;prev=str;
  document.title=S.last?mmss(v)+' Emberly':'Emberly focus timer';
  if(pip&&!pip.closed)pip.document.body.textContent=mmss(T?T-S.acc:S.acc)}
-function btn(label,fn,cls=''){const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=cls;return b}
+const IC={Tasks:'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18h1',Sounds:'M9 18V6l11-2v12M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M20 16a3 2 0 1 1-6 0 3 2 0 1 1 6 0',Notes:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',Stats:'M5 20v-7M12 20V4M19 20v-11',Themes:'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3',Settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',Start:'M7 4l13 8-13 8z',Pause:'M8 5v14M16 5v14',Lap:'M6 21V4h12l-3 4 3 4H6',Reset:'M4 12a8 8 0 1 0 3-6M4 3v5h5',Skip:'M5 5l10 7-10 7zM19 5v14','Mini window':'M3 5h18v14H3zM12 12h6v4h-6z','Full screen':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'};
+function btn(label,fn,cls=''){const b=document.createElement('button');b.textContent=label;if(IC[label])b.insertAdjacentHTML('afterbegin',`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[label]}"/></svg>`);b.onclick=fn;b.className=cls;return b}
 function controls(){prev='';const c=$('#ctl'),x=$('#extra');c.innerHTML=x.innerHTML='';
  $('#modes').replaceChildren(...['home','focus','ambient'].map(m=>btn(m[0].toUpperCase()+m.slice(1),()=>{S.mode=m;controls()},S.mode==m?'on':'')),btn('Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>say('Full screen is blocked here.'))));
  document.body.className=S.mode=='ambient'?'ambient':'';look();
@@ -153,7 +168,7 @@ Stats(p){chips(p,ranges.map(r=>r[0]),range,i=>range=i);
  const src=n<7?Array.from({length:7},(_,i)=>({f:S.days[key(ago(6-i))]?.f||0,k:key(ago(6-i))})):list,size=Math.ceil(src.length/10),pts=[];
  for(let i=0;i<src.length;i+=size){const s=src.slice(i,i+size);pts.push([s.reduce((a,d)=>a+d.f,0),s[0].k.slice(5)])}
  const max=Math.max(60,...pts.map(x=>x[0])),xy=pts.map((x,i)=>[20+i*560/Math.max(1,pts.length-1),130-x[0]/max*105]);
- add(p,`<h3>Focus trend${size>1?` (${size}-day totals)`:''}</h3><svg viewBox="0 0 600 160"><path pathLength="1" d="M${xy.join('L')}"/>${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4"/><text text-anchor="middle" x="${x}" y="${y-9}">${hm(pts[i][0])}</text><text text-anchor="middle" x="${x}" y="152">${pts[i][1]}</text>`).join('')}</svg>`)},
+ add(p,`<h3>Focus trend${size>1?` (${size}-day totals)`:''}</h3><svg class="chart" viewBox="0 0 600 160"><path pathLength="1" d="M${xy.join('L')}"/>${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4"/><text text-anchor="middle" x="${x}" y="${y-9}">${hm(pts[i][0])}</text><text text-anchor="middle" x="${x}" y="152">${pts[i][1]}</text>`).join('')}</svg>`)},
 Themes(p){['home','focus','ambient'].forEach(m=>{add(p,`<h3>${m[0].toUpperCase()+m.slice(1)} mode</h3>`);const g=add(p,'');g.className='grid';g.append(...themes.map((t,i)=>{const b=btn(t[0],()=>{S.themes[m]=i;save();look();open_(open)},'sw'+(S.themes[m]==i?' on':''));b.style.background=t[1].startsWith('#')?`radial-gradient(${t[3]},${t[2]},${t[1]})`:t[1];b.style.textShadow='0 1px 4px #000';if(S.themes[m]==i){b.className='sw';b.style.outline='3px solid #fff'}return b}));
   if(S.custom)g.append(btn('My image',()=>{S.themes[m]=-1;save();look();open_(open)},S.themes[m]<0?'on':''))});
  const f=add(p,'<h3>Custom background</h3><input type="file" accept="image/*">').lastChild;
@@ -163,6 +178,8 @@ Settings(p){add(p,'<h3>Timer style</h3>');const st=['Default','Flip clock','Prog
  add(p,'<h3>Minutes and daily goal</h3>');[['Pomodoro','focus'],['Short break','short'],['Long break','long'],['Daily goal (hours)','goal']].forEach(([n,k])=>{const o=k=='goal'?S:S.dur,r=add(p,`<span class="g">${n}</span><input type="number" min="1" max="600" value="${o[k]}" style="width:80px">`);r.className='line';r.lastChild.onchange=e=>{o[k]=Math.max(1,+e.target.value||1);save();draw()}});
  add(p,'<h3>Options</h3>');[['Show progress bar','bar'],['Start next timer automatically','auto'],['Chime when a timer ends','chime'],['Browser notification','notify']].forEach(([n,k])=>{const c=add(p,`<label class="line"><input type="checkbox" ${S[k]?'checked':''}>${n}</label>`).querySelector('input');c.onchange=()=>{S[k]=c.checked;if(k=='notify'&&c.checked)try{Notification.requestPermission()}catch(e){say('Notifications are blocked here.')}save();draw()}})}
 };
+const Q=['Start small. Start now.','One task, your whole attention.','Progress likes a quiet hour.','Done today beats perfect someday.','Rest is part of the work.','Begin before you feel ready.','Little by little builds a lot.','Make the next step tiny.','Your focus is worth protecting.','Show up, then see what happens.','Slow is fine. Stopping to breathe is too.','Finish one thing before chasing five.','Curiosity makes hard work lighter.','A fresh page is waiting.','Consistency outlasts intensity.','Close a tab, open your mind.','Effort today, ease tomorrow.','You can do hard things in short rounds.','Clear desk, clear next move.','Keep the promise you made this morning.','Good work grows in layers.'];
+let qd='';function quote(){const k=key();if(k!=qd){qd=k;const d=new Date();$('#quote').textContent='“'+Q[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%Q.length]+'”'}}quote();setInterval(quote,60000);
 const it=$('#intent');it.value=S.intent;it.oninput=()=>{S.intent=it.value;save()};
 addEventListener('keydown',e=>{if(e.key=='Escape')open_(null);if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
 controls();open_(null);tick();setInterval(tick,250);
