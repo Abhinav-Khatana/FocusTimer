@@ -66,15 +66,20 @@ main{padding:76px 90px 120px}
 .ambient #more{opacity:.08}
 .ultra header,.ultra nav,.ultra #more,.ultra #ctl,.ultra #panel,.ultra #quote{display:none!important}.ultra #intent{pointer-events:none}.ultra main{padding:16px;user-select:none}
 @media(max-width:600px){nav button{width:46px;padding:9px 0;font-size:0}#panel,#panel.wide{right:76px;width:calc(100vw - 88px)}main{padding:120px 70px 190px 12px}#more{max-width:calc(100vw - 86px)}#more button{font-size:12px;padding:7px 10px}}
+
+#more{flex-direction:row;max-width:calc(100vw - 28px);overflow-x:auto;scrollbar-width:none;padding:2px}#more .row{flex-wrap:nowrap}#more button{white-space:nowrap;flex:none}
+main{gap:var(--gap,14px)}#time{font-size:calc(clamp(64px,17vw,170px)*var(--size,1));max-width:100%;letter-spacing:var(--track,0)}.flip{gap:calc(.06em + var(--track,0px))}#clock,#intent,#intent::placeholder{color:var(--cc,#fff)}
+#now{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px}#now .bar{width:200px;height:6px}.ultra #now{display:none}
+@media(max-width:600px){#time{font-size:calc(17vw*var(--size,1))}#more{max-width:calc(100vw - 28px)}}
 </style></head><body>
 <div id="bg"><i></i><i></i></div>
 <header id="modes"></header>
 <main><input id="intent" placeholder="What do you want to focus on?" aria-label="Focus intention">
-<div id="clock"></div><div id="ctl" class="row"></div></main>
+<div id="clock"></div><div id="ctl" class="row"></div><div id="now"></div></main>
 <aside id="more"><div id="extra" class="row"></div><div id="sec" class="row"></div></aside><nav id="dock"></nav><section id="panel" hidden></section><aside id="quote"></aside><div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
-let S={mode:'focus',kind:'focus',acc:0,last:0,round:0,laps:[],dur:{focus:25,short:5,long:15},style:'Default',font:0,bar:false,auto:false,chime:true,notify:false,goal:2,themes:{home:0,focus:0,ambient:1},custom:'',tasks:[],note:'',intent:'',links:[],days:{},vol:.5};
+let S={mode:'focus',kind:'focus',acc:0,last:0,round:0,laps:[],dur:{focus:25,short:5,long:15},style:'Default',font:0,bar:false,auto:false,chime:true,notify:false,goal:2,themes:{home:0,focus:0,ambient:1},custom:'',tasks:[],note:'',intent:'',links:[],days:{},vol:.5,size:1,track:0,gap:14,color:'#ffffff',h24:false,secs:false};
 try{Object.assign(S,JSON.parse(localStorage.emberly||'{}'))}catch(e){}
 function save(){try{localStorage.emberly=JSON.stringify(S)}catch(e){say('Storage is full. Try a smaller background.')}}
 let tt;function say(m){$('#toast').textContent=m;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3500)}
@@ -90,6 +95,7 @@ const fonts=[['Bold','Manrope',800],['Light','Manrope',300],['Soft','Quicksand',
 function look(){const t=themes[S.themes[S.mode]],b=$('#bg');
  if(S.themes[S.mode]<0&&S.custom){b.style.background=`url(${S.custom}) center/cover`}else{const x=t||themes[0];b.style.background=x[1];b.style.setProperty('--a',x[2]);b.style.setProperty('--b',x[3])}
  b.querySelectorAll('i').forEach(i=>i.hidden=S.themes[S.mode]<0);
+ const R=document.documentElement.style;R.setProperty('--size',S.size);R.setProperty('--track',S.track+'px');R.setProperty('--gap',S.gap+'px');R.setProperty('--cc',S.color);
  const f=fonts[S.font];document.documentElement.style.setProperty('--clock',`"${f[1]}"`);document.documentElement.style.setProperty('--cw',f[2])}
 
 const total=()=>S.kind=='watch'?0:S.dur[S.kind]*60;
@@ -99,13 +105,18 @@ function finish(){S.last=0;S.acc=0;let next='focus';if(S.kind=='focus'){day().n+
  try{if(S.notify&&Notification.permission=='granted')new Notification('Emberly',{body:m})}catch(e){}
  S.kind=next;if(S.auto)S.last=Date.now();controls()}
 let prev='',pip;
-function draw(){const home=S.mode!='focus',T=total(),v=home?0:T?Math.max(0,Math.ceil(T-S.acc)):S.acc;
- const str=home?new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[ap]\.?m\.?/i,''):mmss(v);
+let nsig='',wl;
+function now(){const t=S.tasks.filter(t=>!t.done&&t.x).sort((a,b)=>b.pin-a.pin)[0],f=S.days[key()]?.f||0,sig=(t?t.x:'')+'|'+Math.floor(f/60)+'|'+S.goal;if(sig==nsig)return;nsig=sig;const n=$('#now');
+ n.innerHTML=`<div>Today: ${hm(f)} of ${S.goal}h goal</div><div class="bar" style="--p:${Math.min(100,f/S.goal/36)}"><b></b></div>`;
+ if(t)n.append(btn('Done: '+t.x.slice(0,40),()=>{t.done=true;t.day=key();day().t++;save();draw();if(open=='Tasks')open_(open)}))}
+function wake(){if(S.last&&!wl&&navigator.wakeLock){wl=1;navigator.wakeLock.request('screen').then(l=>{wl=l;l.onrelease=()=>wl=0;if(!S.last)l.release()}).catch(()=>wl=0)}else if(!S.last&&wl?.release)wl.release()}
+function draw(){now();wake();const home=S.mode!='focus',T=total(),v=home?0:T?Math.max(0,Math.ceil(T-S.acc)):S.acc;
+ const str=home?new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:S.secs?'2-digit':undefined,hourCycle:S.h24?'h23':'h12'}).replace(/\s?[ap]\.?m\.?/i,''):mmss(v);
  const p=T?S.acc/T*100:S.acc%60/.6,st=home?'Default':S.style,c=$('#clock');c.style.setProperty('--p',p);
  const num=`<div id="time">${str}</div>`;let h=num;
  if(st=='Flip clock')h=`<div id="time" class="flip">${[...str].map((x,i)=>`<span class="${x!=prev[i]?'new':''}">${x}</span>`).join('')}</div>`;
  if(st=='Progress bar')h=num+'<div class="bar"><b></b></div>';
- if(st=='Gauge'||st=='Pie')h=`<div class="ring ${st=='Gauge'?'gauge':''}" style="margin:auto"></div>`+num.replace('id="time"','id="time" style="font-size:64px"');
+ if(st=='Gauge'||st=='Pie')h=`<div class="ring ${st=='Gauge'?'gauge':''}" style="margin:auto"></div>`+num.replace('id="time"','id="time" style="font-size:calc(64px*var(--size,1))"');
  if(st=='Dot matrix')h=num+`<div class="dots">${Array.from({length:50},(_,i)=>`<b class="${i<p/2?'f':''}"></b>`).join('')}</div>`;
  if(!home&&S.bar&&st!='Progress bar')h+='<div class="bar" style="margin:14px auto"><b></b></div>';
  if(str!=prev||st!='Flip clock')c.innerHTML=h;prev=str;
@@ -188,14 +199,20 @@ Themes(p){['home','focus','ambient'].forEach(m=>{add(p,`<h3>${m[0].toUpperCase()
   if(S.custom)g.append(btn('My image',()=>{S.themes[m]=-1;save();look();open_(open)},S.themes[m]<0?'on':''))});
  const f=add(p,'<h3>Custom background</h3><input type="file" accept="image/*">').lastChild;
  f.onchange=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1600/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.custom=c.toDataURL('image/jpeg',.8);S.themes[S.mode]=-1;look();redo()};im.src=URL.createObjectURL(f.files[0])}},
-Settings(p){add(p,'<h3>Timer style</h3>');const st=['Default','Flip clock','Progress bar','Gauge','Dot matrix','Pie'];chips(p,st,st.indexOf(S.style),i=>S.style=st[i]);
+Settings(p){add(p,'<h3>Clock look</h3>');[['Size','size',.5,1.5,.05],['Digit spacing','track',-4,20,1],['Space between items','gap',4,48,1]].forEach(([n,k,a,b,st])=>{const r=add(p,`<span style="width:150px">${n}</span><input class="g" type="range" aria-label="${n}" min="${a}" max="${b}" step="${st}" value="${S[k]}">`);r.className='line';r.lastChild.oninput=e=>{S[k]=+e.target.value;save();look()}});
+ const col=add(p,`<span style="width:150px">Text colour</span><input type="color" value="${S.color}" style="width:60px;height:36px;padding:3px">`);col.className='line';col.lastChild.oninput=e=>{S.color=e.target.value;save();look()};
+ [['24-hour clock','h24'],['Seconds on home clock','secs']].forEach(([n,k])=>{const c=add(p,`<label class="line"><input type="checkbox" ${S[k]?'checked':''}>${n}</label>`).querySelector('input');c.onchange=()=>{S[k]=c.checked;save();controls()}});
+ p.append(btn('Reset clock look',()=>{Object.assign(S,{size:1,track:0,gap:14,color:'#ffffff'});look();redo()}));add(p,'<h3>Timer style</h3>');const st=['Default','Flip clock','Progress bar','Gauge','Dot matrix','Pie'];chips(p,st,st.indexOf(S.style),i=>S.style=st[i]);
  add(p,'<h3>Clock and timer font</h3>');chips(p,fonts.map(f=>f[0]),S.font,i=>S.font=i);[...p.lastChild.children].forEach((b,i)=>{b.style.fontFamily=`"${fonts[i][1]}"`;b.style.fontWeight=fonts[i][2]});
  add(p,'<h3>Minutes and daily goal</h3>');[['Pomodoro','focus'],['Short break','short'],['Long break','long'],['Daily goal (hours)','goal']].forEach(([n,k])=>{const o=k=='goal'?S:S.dur,r=add(p,`<span class="g">${n}</span><input type="number" min="1" max="600" value="${o[k]}" style="width:80px">`);r.className='line';r.lastChild.onchange=e=>{o[k]=Math.max(1,+e.target.value||1);save();draw()}});
- add(p,'<h3>Options</h3>');[['Show progress bar','bar'],['Start next timer automatically','auto'],['Chime when a timer ends','chime'],['Browser notification','notify']].forEach(([n,k])=>{const c=add(p,`<label class="line"><input type="checkbox" ${S[k]?'checked':''}>${n}</label>`).querySelector('input');c.onchange=()=>{S[k]=c.checked;if(k=='notify'&&c.checked)try{Notification.requestPermission()}catch(e){say('Notifications are blocked here.')}save();draw()}})}
+ add(p,'<h3>Options</h3>');[['Show progress bar','bar'],['Start next timer automatically','auto'],['Chime when a timer ends','chime'],['Browser notification','notify']].forEach(([n,k])=>{const c=add(p,`<label class="line"><input type="checkbox" ${S[k]?'checked':''}>${n}</label>`).querySelector('input');c.onchange=()=>{S[k]=c.checked;if(k=='notify'&&c.checked)try{Notification.requestPermission()}catch(e){say('Notifications are blocked here.')}save();draw()}})
+ add(p,'<h3>Keyboard shortcuts</h3>Space start or pause, R reset, U ultra focus, T tasks, N notes, S stats');
+ const b=add(p,'<h3>Backup</h3><textarea rows="3" placeholder="Paste a backup here to restore" style="width:100%;background:#ffffff14;color:#fff;border-radius:12px;padding:8px"></textarea>'),ta=b.lastChild;
+ p.append(btn('Copy backup',()=>{ta.value=JSON.stringify(S);ta.select();navigator.clipboard?.writeText(ta.value).then(()=>say('Backup copied.'),()=>say('Copy the selected text.'))}),btn('Restore backup',()=>{try{const d=JSON.parse(ta.value);if(!Array.isArray(d.tasks)||!d.days)throw 0;const doc=new DOMParser().parseFromString(d.note||'','text/html');doc.querySelectorAll('script,iframe,img,svg,object,embed,style,link,meta').forEach(e=>e.remove());doc.body.querySelectorAll('*').forEach(e=>[...e.attributes].forEach(a=>e.removeAttribute(a.name)));d.note=doc.body.innerHTML;d.links=(d.links||[]).filter(u=>/^https:/.test(u));Object.assign(S,d);save();location.reload()}catch(e){say('That is not an Emberly backup.')}}))}
 };
 const Q=['Start small. Start now.','One task, your whole attention.','Progress likes a quiet hour.','Done today beats perfect someday.','Rest is part of the work.','Begin before you feel ready.','Little by little builds a lot.','Make the next step tiny.','Your focus is worth protecting.','Show up, then see what happens.','Slow is fine. Stopping to breathe is too.','Finish one thing before chasing five.','Curiosity makes hard work lighter.','A fresh page is waiting.','Consistency outlasts intensity.','Close a tab, open your mind.','Effort today, ease tomorrow.','You can do hard things in short rounds.','Clear desk, clear next move.','Keep the promise you made this morning.','Good work grows in layers.'];
 let qd='';function quote(){const k=key();if(k!=qd){qd=k;const d=new Date();$('#quote').textContent='“'+Q[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%Q.length]+'”'}}quote();setInterval(quote,60000);
 const it=$('#intent');it.value=S.intent;it.oninput=()=>{S.intent=it.value;save()};
-addEventListener('keydown',e=>{if(e.key=='Escape'){leave();open_(null)}if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
+addEventListener('keydown',e=>{if(e.key=='Escape'){leave();open_(null)}if(e.target==document.body&&!e.ctrlKey&&!e.metaKey){const k=e.key.toLowerCase(),m={t:'Tasks',n:'Notes',s:'Stats'}[k];if(m){e.preventDefault();open_(open==m?null:m)}if(k=='u')ultra();if(k=='r'&&S.mode=='focus'){reset();controls()}}if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
 controls();open_(null);tick();setInterval(tick,250);
 </script></body></html>
