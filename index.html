@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Emberly focus timer</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#3a0d2e"><title>Emberly focus timer</title>
 <meta name="claude:search" content="A focus timer web app with pomodoro and stopwatch, tasks, a notepad, ambient sounds, themes and focus statistics. Soft coral and violet aurora backgrounds with glass panels.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat&family=Dela+Gothic+One&family=Instrument+Serif&family=Inter:wght@300;600&family=Manrope:wght@300;600;800&family=Orbitron&family=Playfair+Display:wght@700&family=Quicksand:wght@700&family=Rubik+Bubbles&family=Share+Tech+Mono&display=swap">
 <style>
@@ -81,6 +81,7 @@ input[type=file]{width:100%;border-radius:20px}input::file-selector-button{font:
 #toast button{margin-left:10px}#more #extra button,#more #sec button{box-shadow:inset 0 0 0 1px #ffffff40!important}
 #badge{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 14px);z-index:2}#badge[hidden],.ultra #badge{display:none}button:disabled{opacity:.45;pointer-events:none}
 @media(max-width:600px){#badge{top:auto;bottom:66px;font-size:12px}nav button{padding:7px 0}}
+.float{position:fixed;bottom:25%;font-size:26px;z-index:8;pointer-events:none;animation:up 2.5s forwards}@keyframes up{to{transform:translateY(-40vh);opacity:0}}#chat{max-height:120px;overflow:auto;font-weight:400;overflow-wrap:anywhere}small{font-weight:400;opacity:.8}
 </style></head><body>
 <div id="bg"><i></i><i></i></div>
 <header id="modes"></header>
@@ -110,14 +111,15 @@ function look(){const t=themes[S.themes[S.mode]],b=$('#bg');
  const f=fonts[S.font];document.documentElement.style.setProperty('--clock',`"${f[1]}"`);document.documentElement.style.setProperty('--cw',f[2])}
 
 const total=()=>S.kind=='watch'?0:S.dur[S.kind]*60;
-function tick(){if(S.last){const now=Date.now();let d=(now-S.last)/1000;const T=total();if(T)d=Math.max(0,Math.min(d,T-S.acc));S.acc+=d;S.last=now;day()[/short|long/.test(S.kind)?'b':'f']+=d;if(T&&S.acc>=T-.01)finish();save()}draw()}
+const brk=()=>/short|long/.test(S.kind);
+function tick(){if(S.last){const now=Date.now();let d=(now-S.last)/1000;const T=total();if(T)d=Math.max(0,Math.min(d,T-S.acc));S.acc+=d;S.last=now;day()[brk()?'b':'f']+=d;if(!brk()){const D=day(),h=new Date().getHours();(D.h||={})[h]=(D.h[h]||0)+d;if(RM)RM.f+=d;const t=S.tasks.find(t=>t.on&&!t.done);if(t){t.sec=(t.sec||0)+d;if(t.x)(D.tk||={})[':'+t.x]=(D.tk[':'+t.x]||0)+d}}if(T&&S.acc>=T-.01)finish();save()}draw()}
 function finish(){S.last=0;S.acc=0;let next='focus';if(S.kind=='focus'){day().n++;next=++S.round%S.every?'short':'long'}
  if(S.chime)chime();const m=next=='focus'?'Break over. Ready to focus?':'Focus session done. Take a break.';say(m);
  try{if(S.notify&&Notification.permission=='granted')new Notification('Emberly',{body:m})}catch(e){}
  S.kind=next;if(S.auto)S.last=Date.now();controls()}
 let prev='',pip;
 let nsig='',wl;
-function now(){const t=S.tasks.filter(t=>!t.done&&t.x).sort((a,b)=>b.pin-a.pin)[0],f=S.days[key()]?.f||0,sig=(t?t.x:'')+'|'+Math.floor(f/60)+'|'+S.goal;if(sig==nsig)return;nsig=sig;const n=$('#now');
+function now(){const t=S.tasks.filter(t=>!t.done&&t.x).sort((a,b)=>!!b.on-!!a.on||!!b.pin-!!a.pin)[0],f=S.days[key()]?.f||0,sig=(t?t.x:'')+'|'+Math.floor(f/60)+'|'+S.goal;if(sig==nsig)return;nsig=sig;const n=$('#now');
  n.innerHTML=`<div>Today: ${hm(f)} of ${S.goal}h goal</div><div class="bar" style="--p:${Math.min(100,f/S.goal/36)}"><b></b></div>`;
  if(t)n.append(btn('Done: '+t.x.slice(0,40),()=>{t.done=true;t.day=key();day().t++;save();draw();if(open=='Tasks')open_(open)}))}
 function wake(){if(S.last&&!wl&&navigator.wakeLock){wl=1;navigator.wakeLock.request('screen').then(l=>{wl=l;l.onrelease=()=>wl=0;if(!S.last)l.release()}).catch(()=>wl=0)}else if(!S.last&&wl?.release)wl.release()}
@@ -177,10 +179,10 @@ const views={
 Tasks(p){const list=[...S.tasks].sort((a,b)=>b.pin-a.pin);
  const row=(t,arr,sub)=>{const r=add(p,`<input type="checkbox" aria-label="Done" ${t.done?'checked':''}><input type="text" class="${t.done?'done':''}" value="${esc(t.x)}" placeholder="${sub?'Subtask':'Add a task'}">${sub?'':`<input type="number" min="0" value="${t.eta||''}" placeholder="min" aria-label="Estimate in minutes" style="width:74px">`}`);r.className='line'+(sub?' sub':'');
   const [c,x,e]=r.children;c.onchange=()=>{t.done=c.checked;if(t.done&&!t.day){t.day=key();day().t++}else if(!t.done&&t.day){day(t.day).t--;t.day=''}redo()};x.oninput=()=>{t.x=x.value;save()};if(e)e.oninput=()=>{t.eta=+e.value;save()};
-  if(!sub)r.append(btn(t.pin?'Unpin':'Pin',()=>{t.pin=!t.pin;redo()},t.pin?'on':''),btn('+',()=>{t.subs.push({x:''});redo()}));
+  if(!sub)r.append(btn(t.on?'Focusing':'Focus',()=>{const v=!t.on;S.tasks.forEach(x=>x.on=false);t.on=v;redo()},t.on?'on':''),btn(t.pin?'Unpin':'Pin',()=>{t.pin=!t.pin;redo()},t.pin?'on':''),btn('+',()=>{t.subs.push({x:''});redo()}));
   r.append(btn('✕',()=>{const i=arr.indexOf(t);arr.splice(i,1);redo();say('Task deleted.');$('#toast').append(btn('Undo',()=>{arr.splice(i,0,t);redo();$('#toast').textContent=''}))}));
   x.onkeydown=ev=>{if(ev.key=='Enter'&&!ev.isComposing)newTask()}};
- list.forEach(t=>{row(t,S.tasks);t.subs.forEach(s=>row(s,t.subs,1))});
+ list.forEach(t=>{row(t,S.tasks);if(t.sec)add(p,`<small>${hm(t.sec)} spent${t.eta?` of ${t.eta}m planned`:''}</small>`).className='sub';t.subs.forEach(s=>row(s,t.subs,1))});
  p.append(btn('Add task',newTask,'pri'));if(S.tasks.some(t=>t.done))p.append(btn('Clear completed',()=>{S.tasks=S.tasks.filter(t=>!t.done);redo()}));
  add(p,`<h3>${hm(S.tasks.filter(t=>!t.done).reduce((a,t)=>a+(t.eta||0)*60,0))} of estimated work left</h3>`)},
 Notes(p){const bar=add(p,'');bar.className='row';const cmds=[['B','bold'],['I','italic'],['U','underline'],['S','strikeThrough'],['H1','formatBlock','h1'],['H2','formatBlock','h2'],['Quote','formatBlock','blockquote'],['1.','insertOrderedList'],['•','insertUnorderedList'],['Outdent','outdent'],['Indent','indent'],['Plain','removeFormat']];
@@ -196,7 +198,7 @@ Sounds(p){const r=add(p,'');r.className='row';r.append(...Object.keys(sounds).ma
  const l=add(p,'<h3>Saved playlists</h3><div class="line"><input type="text" placeholder="Paste a Spotify or YouTube link"></div>').lastChild,i=l.firstChild;
  l.append(btn('Save',()=>{if(!/^https:\/\/\S+$/.test(i.value))return say('Paste a full https link.');S.links.push(i.value);redo()},'pri'));
  S.links.forEach((u,k)=>{const r=add(p,`<a class="g" style="color:#8fe3b0;overflow-wrap:anywhere" target="_blank" rel="noopener" href="${esc(u)}">${esc(u)}</a>`);r.className='line';const src=embed(u);if(src)r.append(btn('Play here',()=>{const P=$('#player');P.innerHTML=`<iframe src="${src}" title="Playlist player" allow="autoplay; encrypted-media"></iframe>`;P.prepend(btn('Close player',()=>P.innerHTML=''));open_(null)}));r.append(btn('✕',()=>{S.links.splice(k,1);redo()}))})},
-Stats(p){chips(p,ranges.map(r=>r[0]),range,i=>range=i);
+Stats(p){review(p);chips(p,ranges.map(r=>r[0]),range,i=>range=i);
  const first=Object.keys(S.days).sort()[0],n=ranges[range][1]||(first?Math.round((new Date(key())-new Date(first))/864e5)+1:1);
  const list=Array.from({length:n},(_,i)=>{const d=ago(n-1-i);return{k:key(d),...(S.days[key(d)]||{f:0,b:0,n:0,t:0})}});
  const sum=k=>list.reduce((a,d)=>a+d[k],0),active=list.filter(d=>d.f>=60).length||1;
@@ -219,7 +221,7 @@ Settings(p){add(p,'<h3>Clock look</h3>');[['Size','size',.5,1.5,.05],['Digit spa
  p.append(btn('Reset clock look',()=>{Object.assign(S,{size:1,track:0,gap:14,color:'#ffffff'});look();redo()}));add(p,'<h3>Timer style</h3>');const st=['Default','Flip clock','Progress bar','Gauge','Dot matrix','Pie'];chips(p,st,st.indexOf(S.style),i=>S.style=st[i]);
  add(p,'<h3>Clock and timer font</h3>');chips(p,fonts.map(f=>f[0]),S.font,i=>S.font=i);[...p.lastChild.children].forEach((b,i)=>{b.style.fontFamily=`"${fonts[i][1]}"`;b.style.fontWeight=fonts[i][2]});
  add(p,'<h3>Minutes and daily goal</h3>');[['Pomodoro','focus'],['Short break','short'],['Long break','long'],['Daily goal (hours)','goal']].forEach(([n,k])=>{const o=k=='goal'?S:S.dur,r=add(p,`<span class="g">${n}</span><input type="number" min="1" max="600" value="${o[k]}" style="width:80px">`);r.className='line';r.lastChild.onchange=e=>{o[k]=Math.max(1,+e.target.value||1);save();draw()}});
- add(p,'<h3>Quick presets</h3>');const P=[[25,5,15],[50,10,20],[90,15,30]];chips(p,['25 / 5','50 / 10','90 / 15'],P.findIndex(a=>a[0]==S.dur.focus&&a[1]==S.dur.short),i=>{reset();const[f,sh,l]=P[i];S.dur={focus:f,short:sh,long:l}});
+ p.append(btn('Install app',async()=>{if(ip){ip.prompt();ip=null}else say('Open the hosted site in Chrome, then use the menu: Add to Home screen.')},'pri'));add(p,'<h3>Quick presets</h3>');const P=[[25,5,15],[50,10,20],[90,15,30]];chips(p,['25 / 5','50 / 10','90 / 15'],P.findIndex(a=>a[0]==S.dur.focus&&a[1]==S.dur.short),i=>{reset();const[f,sh,l]=P[i];S.dur={focus:f,short:sh,long:l}});
  const ev=add(p,`<span class="g">Sessions before a long break</span><input type="number" min="2" max="12" value="${S.every}" style="width:80px">`);ev.className='line';ev.lastChild.onchange=e=>{S.every=Math.max(2,Math.round(+e.target.value)||4);save()};
  add(p,'<h3>Options</h3>');[['Show progress bar','bar'],['Start next timer automatically','auto'],['Chime when a timer ends','chime'],['Browser notification','notify']].forEach(([n,k])=>{const c=add(p,`<label class="line"><input type="checkbox" ${S[k]?'checked':''}>${n}</label>`).querySelector('input');c.onchange=()=>{S[k]=c.checked;if(k=='notify'&&c.checked)try{Notification.requestPermission()}catch(e){say('Notifications are blocked here.')}save();draw()}})
  add(p,'<h3>Keyboard shortcuts</h3>Space start or pause, R reset, U ultra focus, T tasks, N notes, S stats');
@@ -228,44 +230,83 @@ Settings(p){add(p,'<h3>Clock look</h3>');[['Size','size',.5,1.5,.05],['Digit spa
 };
 const Q=['Start small. Start now.','One task, your whole attention.','Progress likes a quiet hour.','Done today beats perfect someday.','Rest is part of the work.','Begin before you feel ready.','Little by little builds a lot.','Make the next step tiny.','Your focus is worth protecting.','Show up, then see what happens.','Slow is fine. Stopping to breathe is too.','Finish one thing before chasing five.','Curiosity makes hard work lighter.','A fresh page is waiting.','Consistency outlasts intensity.','Close a tab, open your mind.','Effort today, ease tomorrow.','You can do hard things in short rounds.','Clear desk, clear next move.','Keep the promise you made this morning.','Good work grows in layers.'];
 let qd='';function quote(){const k=key();if(k!=qd){qd=k;const d=new Date();$('#quote').textContent='“'+Q[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%Q.length]+'”'}}quote();setInterval(quote,60000);
-let RM=null,invite=(location.hash.match(/^#room-([A-Z0-9]{6})$/)||[])[1]||'';
+let RM=null,tries=0,retry,ip,invite=(location.hash.match(/^#room-([A-Z0-9]{6})$/)||[])[1]||'';
+const UID=S.uid||(S.uid=Math.random().toString(36).slice(2,10));
+const kept=()=>{try{return JSON.parse(sessionStorage.room)}catch(e){return null}},keep=o=>{try{sessionStorage.room=JSON.stringify(o)}catch(e){}};
+const remember=()=>{const r=RM;if(r?.ready&&!r.passing)keep({again:1,host:r.host,name:r.name,code:r.code,own:r.own,f:r.f,doing:r.doing,goal:r.goal,lock:r.lock,known:r.known,ban:r.ban})};
+const me=()=>({name:RM.name,doing:RM.doing,status:document.hidden?'Away':brk()?'On break':S.last?'Focusing':'Ready',min:Math.floor(RM.f/60)});
+const clean=m=>({name:String(m.name).slice(0,20),doing:String(m.doing||'').slice(0,60),status:String(m.status).slice(0,10),min:Math.min(1e4,+m.min||0)});
+const send=(c,m)=>c?.open&&c.send(m),all=m=>RM.conns.forEach(c=>send(c,m));
+function packet(){RM.members=[{id:'host',...me()},...[...RM.conns].map(c=>({id:c.peer,...c.info}))];return{t:'state',kind:S.kind,acc:S.acc+(S.last?(Date.now()-S.last)/1000:0),run:!!S.last,dur:S.dur,members:RM.members,goal:RM.goal}}
 const badge=()=>{const b=$('#badge');b.hidden=!RM?.ready;if(RM?.ready)b.textContent=`Room ${RM.code}, ${RM.members.length} here`};
 const refresh=()=>{badge();if(open=='Room')open_(open)};
-const packet=()=>({t:'state',kind:S.kind,acc:S.acc+(S.last?(Date.now()-S.last)/1000:0),run:!!S.last,dur:S.dur,members:RM.members});
-const broadcast=()=>{const m=packet();RM.conns.forEach(c=>c.open&&c.send(m))};
-function members(){RM.members=[RM.name+' (host)',...[...RM.conns].map(c=>c.who)];broadcast();refresh()}
-function startRoom(host,name,code){name=name.trim().slice(0,20);code=code.trim().toUpperCase();
- if(!name)return say('Enter a username first.');if(!host&&code.length!=6)return say('Enter the 6-character room code.');
+function close(){const r=RM;if(!r)return;tick();RM=null;r.peer.destroy();if(!r.host)Object.assign(S,r.own,{last:0});save()}
+function leaveRoom(msg){clearTimeout(retry);try{sessionStorage.removeItem('room')}catch(e){}tries=0;close();controls();refresh();if(msg)say(msg)}
+function drop(msg){const o=kept();if(!o?.again||++tries>10)return leaveRoom(msg);close();controls();refresh();say('Reconnecting…');retry=setTimeout(()=>startRoom(o),2000)}
+function startRoom(o){clearTimeout(retry);if(RM)return;
  if(typeof Peer=='undefined')return say('Rooms need internet. Reload and try again.');
- if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
- S.user=name;save();const id='emberly-room-'+code,o=window.PEER_OPTS||{};
- const r=RM={host,name,code,conns:new Set,members:[],ready:false,seen:Date.now(),own:{kind:S.kind,acc:S.acc,dur:{...S.dur},round:S.round}};
- const peer=r.peer=host?new Peer(id,o):new Peer(o);
- peer.on('error',e=>{if(RM==r)leaveRoom(e.type=='peer-unavailable'?'No room with that code.':'Could not connect. Check your internet and try again.')});
- peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
- peer.on('open',()=>{if(RM!=r)return;if(host){r.ready=true;members();return}
-  const c=r.conn=peer.connect(id,{reliable:true});c.on('open',()=>c.send({t:'hello',name}));c.on('data',m=>RM==r&&sync(m));c.on('close',()=>RM==r&&leaveRoom('The host ended the room.'))});
- if(host)peer.on('connection',c=>{c.on('data',m=>{if(RM!=r)return;c.seen=Date.now();if(m?.t=='hello'&&!r.conns.has(c)){if(r.conns.size>=11){c.send({t:'full'});return}c.who=String(m.name).slice(0,20);r.conns.add(c);say(c.who+' joined.');members()}});c.on('close',()=>{if(RM==r&&r.conns.delete(c))members()})});
+ const host=o.host,code=o.code||Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''),id='emberly-room-'+code,opt=window.PEER_OPTS||{};
+ const r=RM={host,name:o.name,code,conns:new Set,members:[],chat:[],ready:false,seen:Date.now(),f:o.f||0,doing:o.doing||'',goal:o.goal||10,lock:!!o.lock,known:o.known||[],ban:o.ban||[],own:o.own||{kind:S.kind,acc:S.acc,dur:{...S.dur},round:S.round}};
+ const peer=r.peer=host?new Peer(id,opt):new Peer(opt);
+ peer.on('error',e=>{if(RM==r)drop(e.type=='peer-unavailable'?'No room with that code.':'Could not connect to the room.')});
+ peer.on('disconnected',()=>{if(RM==r&&!peer.destroyed)peer.reconnect()});
+ peer.on('open',()=>{if(RM!=r)return;if(host){r.ready=true;tries=0;if(!r.known.includes(UID))r.known.push(UID);packet();remember();controls();refresh();return}
+  const c=r.conn=peer.connect(id,{reliable:true});c.on('open',()=>c.send({t:'hello',uid:UID,...me()}));c.on('data',m=>RM==r&&fromHost(m));c.on('close',()=>setTimeout(()=>RM==r&&drop('The room closed.'),300))});
+ if(host)peer.on('connection',c=>{c.on('data',m=>RM==r&&fromGuest(c,m));c.on('close',()=>{if(RM==r)r.conns.delete(c)})});
  refresh()}
-function sync(m){if(m?.t=='full')return leaveRoom('That room is full.');if(m?.t!='state'||!['focus','short','long','watch'].includes(m.kind))return;
+function fromGuest(c,m){c.seen=Date.now();
+ if(m.t=='hello'){const no=RM.ban.includes(m.uid)?'kick':RM.lock&&!RM.known.includes(m.uid)?'locked':RM.conns.size>=11?'full':'';if(no)return send(c,{t:no});
+  RM.conns.forEach(x=>x.uid==m.uid&&RM.conns.delete(x));c.uid=m.uid;c.info=clean(m);RM.conns.add(c);if(!RM.known.includes(m.uid))RM.known.push(m.uid);say(c.info.name+' joined.');send(c,packet());badge();return}
+ if(!RM.conns.has(c))return;
+ if(m.t=='ping')c.info=clean(m);
+ if((m.t=='react'||m.t=='chat')&&Date.now()-(c.spoke||0)>400){c.spoke=Date.now();post(m.t,m.text,c.info.name)}}
+function post(t,text,name){text=String(text).slice(0,200);if(t=='chat'&&!brk())return;all({t,text,name});show(t,text,name)}
+function show(t,text,name){if(t=='chat'){RM.chat.push(name+': '+text);RM.chat=RM.chat.slice(-30);if(open!='Room')say(name+': '+text);return live()}
+ const d=document.createElement('div');d.className='float';d.textContent=text+' '+name;d.style.left=15+Math.random()*60+'%';document.body.append(d);setTimeout(()=>d.remove(),2500)}
+const talk=(t,text)=>RM.host?post(t,text,RM.name):send(RM.conn,{t,text});
+function fromHost(m){const no={full:'That room is full.',locked:'That room is locked.',kick:'The host removed you.',end:'The host ended the room.'}[m.t];if(no)return leaveRoom(no);
+ if(m.t=='moved')return drop('The room closed.');
+ if(m.t=='react'||m.t=='chat')return show(m.t,String(m.text),String(m.name));
+ if(m.t=='promote'){const o={...kept(),again:1,host:true,goal:m.goal,lock:m.lock,known:m.known,ban:m.ban};keep(o);tick();const p=RM.peer;RM=null;p.destroy();say('You are the host now.');retry=setTimeout(()=>startRoom(o),1200);return}
+ if(m.t!='state'||!['focus','short','long','watch'].includes(m.kind))return;
  RM.seen=Date.now();tick();const first=!RM.ready,changed=first||m.kind!=S.kind||m.run!=!!S.last;
  if(!first&&m.kind!=S.kind&&S.last&&total()&&total()-S.acc<3)finish();
  for(const k of['focus','short','long'])S.dur[k]=+m.dur?.[k]||S.dur[k];
- S.kind=m.kind;S.acc=+m.acc||0;S.last=m.run?Date.now():0;
- const list=(m.members||[]).slice(0,12).map(String),moved=list.join()!=RM.members.join();RM.members=list;RM.ready=true;
- if(first){S.mode='focus';say('You joined the room.')}if(changed)controls();else draw();if(first||moved)refresh()}
-function leaveRoom(msg){const r=RM;if(!r)return;tick();RM=null;r.peer.destroy();if(!r.host){Object.assign(S,r.own,{last:0});save()}controls();refresh();if(msg)say(msg)}
-setInterval(()=>{if(!RM?.ready)return;if(RM.host){broadcast();RM.conns.forEach(c=>{if(Date.now()-c.seen>45000){c.close();RM.conns.delete(c);members()}})}else{RM.conn.open&&RM.conn.send({t:'ping'});if(Date.now()-RM.seen>45000)leaveRoom('Lost connection to the host.')}},1000);
+ S.kind=m.kind;S.acc=+m.acc||0;S.last=m.run?Date.now():0;RM.members=m.members.slice(0,12).map(x=>({id:x.id,...clean(x)}));RM.goal=+m.goal||10;RM.ready=true;tries=0;
+ if(first){S.mode='focus';remember()}if(changed)controls();else draw();badge();if(first)refresh()}
+function pass(id){const c=[...RM.conns].find(c=>c.peer==id);if(!c)return;send(c,{t:'promote',goal:RM.goal,lock:RM.lock,known:RM.known,ban:RM.ban});RM.passing=1;RM.conns.forEach(x=>x!=c&&send(x,{t:'moved'}));
+ const o={...kept(),host:false,own:{kind:S.kind,acc:S.acc,dur:{...S.dur},round:S.round}};keep(o);setTimeout(()=>{close();controls();refresh();retry=setTimeout(()=>startRoom(o),3500)},500)}
+function kick(id){const c=[...RM.conns].find(c=>c.peer==id);if(!c)return;RM.ban.push(c.uid);send(c,{t:'kick'});RM.conns.delete(c);setTimeout(()=>c.close(),500);live()}
+function live(){const L=$('#rlist');if(open!='Room'||!RM?.ready||!L)return;const sum=RM.members.reduce((a,m)=>a+m.min,0);
+ $('#rgoal').innerHTML=`<p>Room goal: ${hm(sum*60)} of ${RM.goal}h</p><div class="bar" style="--p:${Math.min(100,sum/RM.goal/.6)}"><b></b></div>`;
+ const list=[...RM.members].sort((a,b)=>b.min-a.min),sig=JSON.stringify(list);
+ if(L.dataset.sig!=sig){L.dataset.sig=sig;L.innerHTML='';list.forEach((m,i)=>{const r=add(L,`<span class="g">${i+1}. ${esc(m.name)}${m.id=='host'?' (host)':''}<br><small>${esc(m.status)}${m.doing?', '+esc(m.doing):''}</small></span><span>${m.min}m</span>`);r.className='line';if(RM.host&&m.id!='host')r.append(btn('Make host',()=>pass(m.id)),btn('Remove',()=>kick(m.id)))})}
+ $('#chat').innerText=RM.chat.join('\n');const i=$('#say');i.disabled=!brk();i.placeholder=brk()?'Say something':'Chat opens during breaks'}
+setInterval(()=>{if(!RM?.ready)return;if(RM.host){RM.conns.forEach(c=>{if(Date.now()-c.seen>45000){c.close();RM.conns.delete(c)}});all(packet());badge()}else{send(RM.conn,{t:'ping',...me()});if(Date.now()-RM.seen>45000)drop('Lost the host.')}remember();live()},1000);
 views.Room=p=>{if(RM){if(!RM.ready){add(p,'Connecting…');p.append(btn('Cancel',()=>leaveRoom()));return}
-  add(p,`<div style="font-size:34px;letter-spacing:6px">${RM.code}</div><p>${RM.host?'You control the timer for everyone.':'The host controls the timer.'}</p><h3>In this room</h3>`);RM.members.forEach(n=>add(p,esc(n)).className='line');
-  p.append(btn('Copy invite link',()=>{const u=location.href.split('#')[0]+'#room-'+RM.code;navigator.clipboard?.writeText(u).then(()=>say('Invite link copied.'),()=>say(u))},'pri'),btn(RM.host?'End room':'Leave room',()=>leaveRoom()));return}
+  add(p,`<div style="font-size:30px;letter-spacing:6px">${RM.code}</div>`);
+  const w=add(p,`<div class="line"><input type="text" maxlength="60" placeholder="Working on (optional)" value="${esc(RM.doing)}"></div>`).querySelector('input');w.oninput=()=>RM.doing=w.value;
+  const e=add(p,'');e.className='row';e.append(...['👍','🔥','👏','☕','💪'].map(x=>btn(x,()=>talk('react',x))));
+  add(p,'').id='rgoal';add(p,'').id='rlist';
+  const c=add(p,'<h3>Break chat</h3><div id="chat"></div><div class="line"><input id="say" type="text" maxlength="200"></div>').querySelector('#say');c.onkeydown=ev=>{if(ev.key=='Enter'&&c.value.trim()){talk('chat',c.value.trim());c.value=''}};
+  p.append(btn('Copy invite link',()=>{const u=location.href.split('#')[0]+'#room-'+RM.code;navigator.clipboard?.writeText(u).then(()=>say('Invite link copied.'),()=>say(u))},'pri'),btn(RM.host?'End room':'Leave room',()=>{if(RM.host){all({t:'end'});setTimeout(()=>leaveRoom(),300)}else leaveRoom()}));
+  if(RM.host){p.append(btn(RM.lock?'Unlock room':'Lock room',()=>{RM.lock=!RM.lock;open_(open)}));const g=add(p,`<span class="g">Room goal (hours)</span><input type="number" min="1" value="${RM.goal}" style="width:80px">`);g.className='line';g.lastChild.onchange=ev=>RM.goal=Math.max(1,+ev.target.value||10)}
+  return live()}
  const n=add(p,`<div class="line"><input type="text" maxlength="20" placeholder="Your username" value="${esc(S.user||'')}"></div>`).querySelector('input');
- p.append(btn('Host a room',()=>startRoom(true,n.value,''),'pri'));
+ const go=(host,code)=>{const name=n.value.trim();if(!name)return say('Enter a username first.');if(!host&&code.length!=6)return say('Enter the 6-character room code.');S.user=name;save();tries=0;startRoom({host,name,code})};
+ p.append(btn('Host a room',()=>go(true,''),'pri'));
  const l=add(p,`<h3>Join a friend</h3><div class="line"><input type="text" maxlength="6" placeholder="Room code" value="${esc(invite)}" style="text-transform:uppercase"></div>`).lastChild,c=l.firstChild;
- l.append(btn('Join room',()=>startRoom(false,n.value,c.value)))};
+ l.append(btn('Join room',()=>go(false,c.value.trim().toUpperCase())))};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e});
+if(location.protocol.startsWith('http'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
+function review(p){const wk=o=>Array.from({length:7},(_,i)=>{const d=ago(i+o);return{d,f:0,t:0,...S.days[key(d)]}}),W=wk(0),sum=a=>a.reduce((s,d)=>s+d.f,0),H={},T={};
+ W.forEach(d=>{for(const k in d.h)H[k]=(H[k]||0)+d.h[k];for(const k in d.tk)T[k]=(T[k]||0)+d.tk[k]});
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]),best=[...W].sort((a,b)=>b.f-a.f)[0],h=top(H)[0],g=S.weekGoal||10,total=sum(W);
+ add(p,`<h3>Weekly review</h3><p>${hm(total)} focused (week before: ${hm(sum(wk(7)))}), ${W.reduce((s,d)=>s+d.t,0)} tasks done.</p><p>Best day: ${best.f?best.d.toLocaleDateString([],{weekday:'long'}):'none yet'}. Best hour: ${h?h[0]+':00':'none yet'}.</p><p>Top subjects: ${top(T).slice(0,3).map(([k,v])=>esc(k.slice(1))+' '+hm(v)).join(', ')||'press Focus on a task to track one'}.</p><div class="line"><span class="g">Weekly goal (hours), ${Math.min(100,Math.round(total/g/36))}% reached</span><input type="number" min="1" value="${g}" style="width:80px"></div>`).querySelector('input').onchange=e=>{S.weekGoal=Math.max(1,+e.target.value||10);redo()}}
 const it=$('#intent');it.value=S.intent;it.oninput=()=>{S.intent=it.value;save()};
 addEventListener('keydown',e=>{if(e.key=='Escape'){leave();open_(null)}if(e.target==document.body&&!e.ctrlKey&&!e.metaKey){const k=e.key.toLowerCase(),m={t:'Tasks',n:'Notes',s:'Stats'}[k];if(m){e.preventDefault();open_(open==m?null:m)}if(k=='u')ultra();if(k=='r'&&!(RM&&!RM.host)&&S.mode=='focus'){reset();controls()}}if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
 addEventListener('pointerdown',e=>{if(open&&!e.target.closest('#panel,#dock,#toast,#player'))open_(null)});
 $('#badge').onclick=()=>open_('Room');
+if(kept()?.again)startRoom(kept());
 controls();open_(invite?'Room':null);tick();setInterval(tick,250);
 </script></body></html>
