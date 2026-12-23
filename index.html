@@ -57,12 +57,21 @@ main{padding:76px 16px 120px;gap:10px}.ring{width:min(30vh,300px)}.card{box-shad
 .ambient #quote{opacity:.5}
 @media(max-width:1050px){#quote{left:50%;right:auto;translate:-50%;top:calc(env(safe-area-inset-top,0px) + 68px);width:max-content;max-width:calc(100% - 28px);text-align:center;font-size:12px}}
 @media(max-width:430px){header button{padding:7px 9px;font-size:13px}nav button{width:54px}}
+
+nav{left:auto;right:calc(env(safe-area-inset-right,0px) + 12px);top:50%;bottom:auto;translate:0 -50%;flex-direction:column}nav button:hover{transform:translateX(-5px) scale(1.08)}
+#panel{left:auto;translate:none;right:100px;bottom:14px;width:min(440px,calc(100vw - 114px));max-height:calc(100% - 100px)}#panel.wide{width:min(760px,calc(100vw - 114px))}
+#more{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 100px));z-index:2}#more .row{justify-content:flex-start}
+#sec button{background:#28143a55;box-shadow:inset 0 0 0 1px #ffffff30;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+main{padding:76px 90px 120px}
+.ambient #more{opacity:.08}
+.ultra header,.ultra nav,.ultra #more,.ultra #ctl,.ultra #panel,.ultra #quote{display:none!important}.ultra #intent{pointer-events:none}.ultra main{padding:16px;user-select:none}
+@media(max-width:600px){nav button{width:46px;padding:9px 0;font-size:0}#panel,#panel.wide{right:76px;width:calc(100vw - 88px)}main{padding:120px 70px 190px 12px}#more{max-width:calc(100vw - 86px)}#more button{font-size:12px;padding:7px 10px}}
 </style></head><body>
 <div id="bg"><i></i><i></i></div>
 <header id="modes"></header>
 <main><input id="intent" placeholder="What do you want to focus on?" aria-label="Focus intention">
-<div id="clock"></div><div id="extra" class="row"></div><div id="ctl" class="row"></div></main>
-<nav id="dock"></nav><section id="panel" hidden></section><aside id="quote"></aside><div id="toast" role="status"></div>
+<div id="clock"></div><div id="ctl" class="row"></div></main>
+<aside id="more"><div id="extra" class="row"></div><div id="sec" class="row"></div></aside><nav id="dock"></nav><section id="panel" hidden></section><aside id="quote"></aside><div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 let S={mode:'focus',kind:'focus',acc:0,last:0,round:0,laps:[],dur:{focus:25,short:5,long:15},style:'Default',font:0,bar:false,auto:false,chime:true,notify:false,goal:2,themes:{home:0,focus:0,ambient:1},custom:'',tasks:[],note:'',intent:'',links:[],days:{},vol:.5};
@@ -75,6 +84,8 @@ const ago=i=>{const d=new Date();d.setDate(d.getDate()-i);return d};
 const hm=s=>s<60?Math.floor(s)+'s':(s>=3600?Math.floor(s/3600)+'h ':'')+Math.floor(s%3600/60)+'m';
 const mmss=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+String(m).padStart(2,0):m)+':'+String(s%60).padStart(2,0)};
 const themes=[['Coral dawn','#ffc2ee','#f2557a','#ffa571'],['Violet dusk','#1b1240','#7b3ff2','#d9468f'],['Lagoon','#06394f','#12b5a5','#3b6cf2'],['Forest','#0d2b1d','#3c8d53','#b7c95a'],['Peach sky','#ffb48a','#ff6f91','#ffd56b'],['Night city','#090b1a','#2446a8','#f0568c'],['Sunset hills','linear-gradient(#35245f,#e8607a 55%,#ffb56b 70%,#3b2148 71%)','#ffcf7a','#a03c7c'],['Ocean horizon','linear-gradient(#8fd3f4,#e0f4ff 55%,#1b6a93 56%,#08344f)','#ffffff55','#2a9ab5']];
+const HS=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g"><stop stop-color="#ffd0a8"/><stop offset=".45" stop-color="#ff5f8f"/><stop offset="1" stop-color="#b01e68"/></radialGradient><filter id="f" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.5"/></filter></defs><path filter="url(#f)" fill="url(#g)" d="M50 82C22 64 16 46 21 35c6-13 22-12 29 1 7-13 23-14 29-1 5 11-1 29-29 47z"/></svg>`;
+themes.push(['Rose heart',`url("data:image/svg+xml,${encodeURIComponent(HS)}") center/cover #3a0d2e`,'#0000','#0000']);
 const fonts=[['Bold','Manrope',800],['Light','Manrope',300],['Soft','Quicksand',700],['Bubble','Rubik Bubbles',400],['Minimal light','Inter',300],['Minimal','Inter',600],['Serif','Playfair Display',700],['Condensed serif','Instrument Serif',400],['Sporty','Anton',400],['Heavy wide','Dela Gothic One',400],['Digital','Share Tech Mono',400],['Handwritten','Caveat',400],['Orbit','Orbitron',400]];
 function look(){const t=themes[S.themes[S.mode]],b=$('#bg');
  if(S.themes[S.mode]<0&&S.custom){b.style.background=`url(${S.custom}) center/cover`}else{const x=t||themes[0];b.style.background=x[1];b.style.setProperty('--a',x[2]);b.style.setProperty('--b',x[3])}
@@ -100,16 +111,20 @@ function draw(){const home=S.mode!='focus',T=total(),v=home?0:T?Math.max(0,Math.
  if(str!=prev||st!='Flip clock')c.innerHTML=h;prev=str;
  document.title=S.last?mmss(v)+' Emberly':'Emberly focus timer';
  if(pip&&!pip.closed)pip.document.body.textContent=mmss(T?T-S.acc:S.acc)}
-const IC={Tasks:'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18h1',Sounds:'M9 18V6l11-2v12M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M20 16a3 2 0 1 1-6 0 3 2 0 1 1 6 0',Notes:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',Stats:'M5 20v-7M12 20V4M19 20v-11',Themes:'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3',Settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',Start:'M7 4l13 8-13 8z',Pause:'M8 5v14M16 5v14',Lap:'M6 21V4h12l-3 4 3 4H6',Reset:'M4 12a8 8 0 1 0 3-6M4 3v5h5',Skip:'M5 5l10 7-10 7zM19 5v14','Mini window':'M3 5h18v14H3zM12 12h6v4h-6z','Full screen':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'};
+const IC={Tasks:'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18h1',Sounds:'M9 18V6l11-2v12M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M20 16a3 2 0 1 1-6 0 3 2 0 1 1 6 0',Notes:'M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3',Stats:'M5 20v-7M12 20V4M19 20v-11',Themes:'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3',Settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',Start:'M7 4l13 8-13 8z',Pause:'M8 5v14M16 5v14',Lap:'M6 21V4h12l-3 4 3 4H6',Reset:'M4 12a8 8 0 1 0 3-6M4 3v5h5','Ultra focus':'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 .1 0',Skip:'M5 5l10 7-10 7zM19 5v14','Mini window':'M3 5h18v14H3zM12 12h6v4h-6z','Full screen':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5'};
 function btn(label,fn,cls=''){const b=document.createElement('button');b.textContent=label;if(IC[label])b.insertAdjacentHTML('afterbegin',`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[label]}"/></svg>`);b.onclick=fn;b.className=cls;return b}
-function controls(){prev='';const c=$('#ctl'),x=$('#extra');c.innerHTML=x.innerHTML='';
+function controls(){prev='';const c=$('#ctl'),x=$('#extra'),y=$('#sec');c.innerHTML=x.innerHTML=y.innerHTML='';
  $('#modes').replaceChildren(...['home','focus','ambient'].map(m=>btn(m[0].toUpperCase()+m.slice(1),()=>{S.mode=m;controls()},S.mode==m?'on':'')),btn('Full screen',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>say('Full screen is blocked here.'))));
- document.body.className=S.mode=='ambient'?'ambient':'';look();
+ document.body.classList.toggle('ambient',S.mode=='ambient');look();
  if(S.mode=='focus'){x.append(...[['focus','Pomodoro'],['short','Short break'],['long','Long break'],['watch','Stopwatch']].map(([k,n])=>btn(n,()=>{reset();S.kind=k;controls()},S.kind==k?'on':'')));
-  c.append(btn(S.last?'Pause':'Start',()=>{tick();S.last=S.last?0:Date.now();audio();save();controls()},'pri'),btn('Lap',()=>{S.laps.unshift(mmss(S.acc));save();controls()}),btn('Reset',()=>{reset();controls()}),btn('Skip',()=>{if(total()){reset();S.kind=S.kind=='focus'?'short':'focus';controls()}else say('Skip works with countdown timers.')}),btn('Mini window',mini));
+  c.append(btn(S.last?'Pause':'Start',()=>{tick();S.last=S.last?0:Date.now();audio();save();controls()},'pri'),btn('Reset',()=>{reset();controls()}),btn('Ultra focus',ultra));
+  y.append(btn('Lap',()=>{S.laps.unshift(mmss(S.acc));save();controls()}),btn('Skip',()=>{if(total()){reset();S.kind=S.kind=='focus'?'short':'focus';controls()}else say('Skip works with countdown timers.')}),btn('Mini window',mini));
   if(S.laps.length){const d=document.createElement('div');d.style.width='100%';d.textContent='Laps: '+S.laps.slice(0,5).join(', ');c.append(d)}}
  else if(S.mode=='home'){const d=document.createElement('div'),h=new Date().getHours();d.textContent=`Good ${h<12?'morning':h<17?'afternoon':'evening'}. You don’t have to finish it all, just start.`;c.append(d)}
  draw()}
+function ultra(){open_(null);document.body.classList.add('ultra');document.activeElement.blur();document.documentElement.requestFullscreen?.().catch(()=>{});say('Press Esc or double-tap to exit.')}
+function leave(){if(!document.body.classList.contains('ultra'))return;document.body.classList.remove('ultra');if(document.fullscreenElement)document.exitFullscreen()}
+addEventListener('dblclick',leave);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)leave()});
 function reset(){tick();if(S.kind=='watch'&&S.acc>=60)day().n++;S.acc=S.last=0;S.laps=[];save()}
 async function mini(){try{pip=await documentPictureInPicture.requestWindow({width:260,height:130});pip.document.body.style.cssText='margin:0;display:grid;place-items:center;height:100vh;background:#1d1a2e;color:#fff;font:800 56px sans-serif';draw()}catch(e){say('Mini window needs desktop Chrome or Edge, outside an embedded preview.')}}
 
@@ -181,6 +196,6 @@ Settings(p){add(p,'<h3>Timer style</h3>');const st=['Default','Flip clock','Prog
 const Q=['Start small. Start now.','One task, your whole attention.','Progress likes a quiet hour.','Done today beats perfect someday.','Rest is part of the work.','Begin before you feel ready.','Little by little builds a lot.','Make the next step tiny.','Your focus is worth protecting.','Show up, then see what happens.','Slow is fine. Stopping to breathe is too.','Finish one thing before chasing five.','Curiosity makes hard work lighter.','A fresh page is waiting.','Consistency outlasts intensity.','Close a tab, open your mind.','Effort today, ease tomorrow.','You can do hard things in short rounds.','Clear desk, clear next move.','Keep the promise you made this morning.','Good work grows in layers.'];
 let qd='';function quote(){const k=key();if(k!=qd){qd=k;const d=new Date();$('#quote').textContent='“'+Q[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%Q.length]+'”'}}quote();setInterval(quote,60000);
 const it=$('#intent');it.value=S.intent;it.oninput=()=>{S.intent=it.value;save()};
-addEventListener('keydown',e=>{if(e.key=='Escape')open_(null);if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
+addEventListener('keydown',e=>{if(e.key=='Escape'){leave();open_(null)}if(e.code=='Space'&&S.mode=='focus'&&e.target==document.body){e.preventDefault();$('#ctl .pri').click()}});
 controls();open_(null);tick();setInterval(tick,250);
 </script></body></html>
